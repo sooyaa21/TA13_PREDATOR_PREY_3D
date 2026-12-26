@@ -1,0 +1,737 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WILDVERSE | Predator Prey Simulation</title>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg:#07110f;
+  --panel:#101d1a;
+  --panel2:#14231f;
+  --line:rgba(201,232,216,.12);
+  --text:#edf7ef;
+  --muted:#8ca59a;
+  --green:#b5f36c;
+  --cyan:#70e5dc;
+  --orange:#ffb46e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:Manrope,sans-serif;
+  overflow-x:hidden;
+}
+body:before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:
+  radial-gradient(ellipse at 15% 5%,rgba(65,145,105,.15),transparent 38%),
+  radial-gradient(ellipse at 90% 35%,rgba(64,144,144,.09),transparent 35%),
+  linear-gradient(180deg,#07110f,#091512 55%,#07100e);
+}
+button{font:inherit;cursor:pointer}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1240px,92%);margin:auto}
+.mono{font-family:"DM Mono",monospace}
+.eyebrow{
+  color:var(--green);font:11px "DM Mono",monospace;
+  letter-spacing:2.4px;text-transform:uppercase;
+}
+nav{
+  height:76px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+  position:relative;z-index:5;
+}
+.logo{display:flex;align-items:center;gap:12px;font:700 20px "Space Grotesk"}
+.logo-mark{
+  width:35px;height:35px;border-radius:11px;
+  background:linear-gradient(135deg,var(--green),var(--cyan));
+  display:grid;place-items:center;color:#0b1913;font-size:19px;
+}
+.nav-links{display:flex;gap:30px;color:var(--muted);font-size:12px}
+.nav-links a:hover{color:var(--green)}
+.nav-status{
+  border:1px solid var(--line);border-radius:30px;
+  padding:9px 14px;color:var(--green);font:10px "DM Mono";
+}
+.hero{padding:62px 0 55px}
+.hero-top{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:20px;margin-bottom:24px;
+}
+.hero-top .eyebrow{display:flex;align-items:center;gap:9px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 13px var(--green)}
+.hero-grid{
+  display:grid;grid-template-columns:.88fr 1.12fr;
+  gap:28px;align-items:stretch;
+}
+.hero-copy{padding:24px 0;display:flex;flex-direction:column;justify-content:center}
+.hero-copy h1{
+  font:700 clamp(43px,6vw,77px)/.99 "Space Grotesk";
+  letter-spacing:-4px;margin:20px 0;
+}
+.hero-copy h1 span{color:var(--green)}
+.hero-copy p{max-width:470px;color:var(--muted);font-size:14px;line-height:1.9}
+.hero-actions{display:flex;gap:12px;margin-top:29px;flex-wrap:wrap}
+.btn{
+  border:1px solid var(--line);padding:13px 19px;border-radius:9px;
+  color:var(--text);background:transparent;font-size:11px;font-weight:700;
+  transition:.25s;
+}
+.btn.primary{background:var(--green);color:#102016;border-color:var(--green)}
+.btn:hover{transform:translateY(-3px);border-color:var(--green)}
+.hero-visual{
+  min-height:425px;position:relative;overflow:hidden;border-radius:20px;
+  border:1px solid rgba(190,230,203,.17);
+  background:linear-gradient(150deg,#1a3830,#10251f 48%,#0b1917);
+  box-shadow:0 25px 80px #0005;
+}
+#forest3d{position:absolute;inset:0;width:100%;height:100%;display:block}
+.visual-overlay{
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(5,17,14,.22),transparent 60%),
+  linear-gradient(0deg,rgba(5,17,14,.72),transparent 45%);
+}
+.animal-tag{
+  position:absolute;padding:11px 14px;border:1px solid #d5f5df33;
+  background:#07130fc9;backdrop-filter:blur(12px);border-radius:10px;
+}
+.animal-tag small{display:block;color:var(--muted);font:9px "DM Mono";letter-spacing:1.5px}
+.animal-tag strong{font:700 17px "Space Grotesk"}
+.tag-hare{left:22px;top:28px}
+.tag-lynx{right:22px;top:100px}
+.visual-bottom{
+  position:absolute;bottom:18px;left:22px;right:22px;
+  display:flex;justify-content:space-between;align-items:end;
+}
+.visual-bottom span{font:10px "DM Mono";color:#d0e8d9}
+.visual-bottom strong{display:block;font:700 19px "Space Grotesk"}
+.stats{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:17px;
+}
+.stat{
+  padding:17px 19px;background:#11201b;border:1px solid var(--line);
+  border-radius:12px;
+}
+.stat small{font:9px "DM Mono";color:var(--muted);letter-spacing:1.4px}
+.stat strong{display:block;font:700 23px "Space Grotesk";margin-top:8px}
+.stat span{color:var(--green);font-size:10px}
+.section{padding:66px 0}
+.section-head{
+  display:flex;justify-content:space-between;align-items:end;
+  gap:20px;margin-bottom:24px;
+}
+.section-head h2{font:700 clamp(25px,3vw,37px) "Space Grotesk";margin-top:9px}
+.section-head p{font-size:12px;color:var(--muted);max-width:410px;line-height:1.8}
+.panel{
+  background:linear-gradient(145deg,#12221d,#0d1916);
+  border:1px solid var(--line);border-radius:15px;padding:22px;
+}
+.panel-title{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:15px;margin-bottom:18px;
+}
+.panel-title h3{font:600 15px "Space Grotesk"}
+.panel-title span{font:9px "DM Mono";color:var(--muted)}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.chart-box{min-width:0}
+.chart{width:100%;height:380px}
+.chart-large{height:480px}
+.chart-caption{font-size:11px;color:var(--muted);line-height:1.7;margin-top:5px}
+.sim-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}
+.parameter{margin:22px 0}
+.param-head{display:flex;justify-content:space-between;margin-bottom:12px}
+.param-head label{font-size:12px;font-weight:700}
+.param-head output{font:12px "DM Mono";color:var(--green)}
+input[type=range]{width:100%;accent-color:var(--green);cursor:pointer}
+.param-note{font-size:10px;color:var(--muted);margin-top:7px}
+.sim-actions{display:flex;gap:10px;margin-top:25px;flex-wrap:wrap}
+.sim-actions button{flex:1;min-width:130px}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{
+  padding:18px;background:#0b1713;border:1px solid var(--line);border-radius:11px;
+}
+.metric small{font:9px "DM Mono";color:var(--muted);letter-spacing:1px}
+.metric strong{display:block;font:700 24px "Space Grotesk";margin-top:9px}
+.metric span{font-size:10px;color:var(--green)}
+.equations{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
+.equation{
+  background:#0b1713;border:1px solid var(--line);border-radius:11px;padding:17px;
+}
+.equation small{font:9px "DM Mono";color:var(--muted)}
+.equation strong{display:block;font:17px "DM Mono";margin-top:10px;color:var(--cyan)}
+.info-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px}
+.info-card{padding:22px;border-radius:13px;background:#11201b;border:1px solid var(--line)}
+.info-card .number{font:11px "DM Mono";color:var(--green)}
+.info-card h3{font:600 16px "Space Grotesk";margin:16px 0 9px}
+.info-card p{font-size:11px;color:var(--muted);line-height:1.8}
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:10px}
+.footer-row{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+#toast{
+  position:fixed;bottom:25px;left:50%;transform:translate(-50%,20px);
+  padding:12px 18px;border-radius:10px;background:#c4f77e;color:#122015;
+  font-size:11px;font-weight:800;opacity:0;pointer-events:none;
+  transition:.3s;z-index:20;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:850px){
+ .hero-grid,.sim-grid{grid-template-columns:1fr}
+ .hero-visual{min-height:370px}
+ .chart-grid{grid-template-columns:1fr}
+ .chart{height:350px}
+ .chart-large{height:400px}
+ .info-grid{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+ .nav-links{display:none}
+ .hero{padding-top:35px}
+ .hero-copy h1{letter-spacing:-2px}
+ .stats{grid-template-columns:1fr 1fr}
+ .section{padding:45px 0}
+ .section-head{align-items:start;flex-direction:column}
+ .equations{grid-template-columns:1fr}
+ .panel{padding:15px}
+ .chart{height:310px}
+ .chart-large{height:350px}
+}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+<nav>
+  <div class="logo"><div class="logo-mark">W</div> WILDVERSE</div>
+  <div class="nav-links">
+    <a href="#ecosystem">ECOSYSTEM</a>
+    <a href="#analytics">ANALYTICS</a>
+    <a href="#simulation">SIMULATION</a>
+    <a href="#model">MODEL</a>
+  </div>
+  <div class="nav-status">● SYSTEM ONLINE</div>
+</nav>
+
+<header class="hero" id="ecosystem">
+  <div class="hero-top">
+    <div class="eyebrow"><span class="dot"></span> HUDSON BAY · CANADA · 1845–1935</div>
+    <span class="mono" style="font-size:10px;color:var(--muted)">FIELD STUDY / TA-13</span>
+  </div>
+
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <div class="eyebrow">PREDATOR — PREY DYNAMICS</div>
+      <h1>THE CYCLE<br>OF <span>WILD</span><br>LIFE.</h1>
+      <p>
+        Menjelajahi hubungan dinamis antara Snowshoe Hare sebagai mangsa
+        dan Canadian Lynx sebagai predator melalui model matematika
+        Lotka–Volterra.
+      </p>
+      <div class="hero-actions">
+        <a href="#analytics" class="btn primary">EXPLORE DATA ↗</a>
+        <a href="#simulation" class="btn">RUN SIMULATION</a>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <canvas id="forest3d"></canvas>
+      <div class="visual-overlay"></div>
+      <div class="animal-tag tag-hare">
+        <small>01 / PREY</small>
+        <strong>SNOWSHOE HARE</strong>
+      </div>
+      <div class="animal-tag tag-lynx">
+        <small>02 / PREDATOR</small>
+        <strong>CANADIAN LYNX</strong>
+      </div>
+      <div class="visual-bottom">
+        <div><span>ECOSYSTEM VISUALIZATION</span><strong>Hudson Bay Forest</strong></div>
+        <span>3D ENVIRONMENT / LIVE</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><small>DATA OBSERVATIONS</small><strong id="statObs">91</strong><span>Annual records</span></div>
+    <div class="stat"><small>TIME PERIOD</small><strong>1845–1935</strong><span>91 years</span></div>
+    <div class="stat"><small>PREY SPECIES</small><strong>HARE</strong><span>Snowshoe hare</span></div>
+    <div class="stat"><small>PREDATOR SPECIES</small><strong>LYNX</strong><span>Canadian lynx</span></div>
+  </div>
+</header>
+
+<section class="section" id="analytics">
+  <div class="section-head">
+    <div><div class="eyebrow">01 / DATA EXPLORATION</div><h2>Population Analytics</h2></div>
+    <p>Visualisasi data historis dan hasil simulasi untuk memahami perubahan populasi kedua spesies.</p>
+  </div>
+
+  <div class="panel" style="margin-bottom:15px">
+    <div class="panel-title"><h3>3D Population Trajectory</h3><span>YEAR × HARE × LYNX</span></div>
+    <div id="trajectory3d" class="chart chart-large"></div>
+    <div class="chart-caption">Lintasan tiga dimensi menunjukkan hubungan perubahan populasi Hare dan Lynx sepanjang tahun pengamatan. Putar grafik untuk melihat sudut pandang berbeda.</div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="panel chart-box">
+      <div class="panel-title"><h3>Hare Population</h3><span>PREY / 3D</span></div>
+      <div id="hare3d" class="chart"></div>
+      <div class="chart-caption">Perbandingan data historis dan hasil simulasi Hare.</div>
+    </div>
+    <div class="panel chart-box">
+      <div class="panel-title"><h3>Lynx Population</h3><span>PREDATOR / 3D</span></div>
+      <div id="lynx3d" class="chart"></div>
+      <div class="chart-caption">Perbandingan data historis dan hasil simulasi Lynx.</div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:15px">
+    <div class="panel-title"><h3>Predator–Prey Phase Space</h3><span>HARE × LYNX × YEAR</span></div>
+    <div id="phase3d" class="chart chart-large"></div>
+    <div class="chart-caption">Ruang fase tiga dimensi memperlihatkan pola hubungan kedua populasi sepanjang periode pengamatan.</div>
+  </div>
+</section>
+
+<section class="section" id="simulation">
+  <div class="section-head">
+    <div><div class="eyebrow">02 / INTERACTIVE LAB</div><h2>Simulation Control</h2></div>
+    <p>Ubah parameter model dan jalankan kembali simulasi untuk melihat perubahan dinamika predator dan mangsa.</p>
+  </div>
+
+  <div class="sim-grid">
+    <div class="panel">
+      <div class="panel-title"><h3>Model Parameters</h3><span>LOTKA–VOLTERRA</span></div>
+
+      <div class="parameter">
+        <div class="param-head"><label>α — Hare Growth Rate</label><output id="alphaValue">0.9378</output></div>
+        <input id="alpha" type="range" min="0.05" max="1.5" step="0.0001" value="0.937847264235763">
+        <div class="param-note">Laju pertumbuhan alami populasi mangsa.</div>
+      </div>
+      <div class="parameter">
+        <div class="param-head"><label>β — Predation Rate</label><output id="betaValue">0.0474</output></div>
+        <input id="beta" type="range" min="0.001" max="0.1" step="0.0001" value="0.04738760577025129">
+        <div class="param-note">Tingkat interaksi predator terhadap mangsa.</div>
+      </div>
+      <div class="parameter">
+        <div class="param-head"><label>δ — Predator Growth Rate</label><output id="deltaValue">0.0163</output></div>
+        <input id="delta" type="range" min="0.001" max="0.08" step="0.0001" value="0.016309872068424595">
+        <div class="param-note">Pertumbuhan predator berdasarkan ketersediaan mangsa.</div>
+      </div>
+      <div class="parameter">
+        <div class="param-head"><label>γ — Lynx Mortality Rate</label><output id="gammaValue">0.4391</output></div>
+        <input id="gamma" type="range" min="0.05" max="1" step="0.0001" value="0.4390688218053664">
+        <div class="param-note">Tingkat kematian alami populasi predator.</div>
+      </div>
+
+      <div class="sim-actions">
+        <button class="btn primary" id="runBtn" onclick="runSimulation()">RUN SIMULATION ↗</button>
+        <button class="btn" onclick="resetParameters()">RESET PARAMETERS</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><h3>Model Evaluation</h3><span>ERROR METRICS</span></div>
+      <div class="metric-grid">
+        <div class="metric"><small>HARE RMSE</small><strong id="hareRMSE">—</strong><span>Prediction error</span></div>
+        <div class="metric"><small>HARE R²</small><strong id="hareR2">—</strong><span>Model fit</span></div>
+        <div class="metric"><small>LYNX RMSE</small><strong id="lynxRMSE">—</strong><span>Prediction error</span></div>
+        <div class="metric"><small>LYNX R²</small><strong id="lynxR2">—</strong><span>Model fit</span></div>
+      </div>
+      <div class="equations">
+        <div class="equation"><small>PREY EQUATION</small><strong>dx/dt = αx − βxy</strong></div>
+        <div class="equation"><small>PREDATOR EQUATION</small><strong>dy/dt = δxy − γy</strong></div>
+      </div>
+      <p style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:20px">
+        RMSE mengukur besar kesalahan prediksi. R² menunjukkan seberapa baik hasil simulasi menjelaskan variasi data historis. Nilai evaluasi perlu dilihat bersama karakteristik model dan dataset.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="model">
+  <div class="section-head">
+    <div><div class="eyebrow">03 / RESEARCH NOTES</div><h2>Understanding The Ecosystem</h2></div>
+    <p>Konsep utama yang digunakan dalam simulasi dinamika populasi predator dan mangsa.</p>
+  </div>
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="number">01 / PREY</div>
+      <h3>Snowshoe Hare</h3>
+      <p>Hare berperan sebagai mangsa. Populasinya dapat bertambah secara alami, tetapi dapat berkurang akibat interaksi dengan predator.</p>
+    </div>
+    <div class="info-card">
+      <div class="number">02 / PREDATOR</div>
+      <h3>Canadian Lynx</h3>
+      <p>Lynx merupakan predator yang bergantung pada ketersediaan mangsa. Perubahan jumlah Hare dapat memengaruhi dinamika populasinya.</p>
+    </div>
+    <div class="info-card">
+      <div class="number">03 / MATHEMATICAL MODEL</div>
+      <h3>Lotka–Volterra</h3>
+      <p>Model persamaan diferensial yang menggambarkan interaksi dua populasi melalui pertumbuhan, predasi, dan kematian alami.</p>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:15px">
+    <div class="eyebrow">DATASET INFORMATION</div>
+    <h3 style="font:600 17px 'Space Grotesk';margin:12px 0">Hudson Bay Pelt Trading Records</h3>
+    <p style="font-size:12px;color:var(--muted);line-height:1.9">
+      Dataset mencakup catatan perdagangan kulit Hare dan Lynx di wilayah Hudson Bay pada periode 1845–1935. Data perdagangan kulit digunakan sebagai indikator tidak langsung perubahan populasi, bukan sebagai hasil sensus populasi secara langsung.
+    </p>
+    <p style="font-size:11px;margin-top:12px;color:var(--green)">SOURCE: Tsibbledata — Hudson Bay Pelt Trading Records</p>
+    <a href="https://tsibbledata.tidyverts.org/reference/pelt.html" target="_blank" style="display:inline-block;margin-top:10px;font-size:11px;color:var(--cyan)">OPEN DATA SOURCE ↗</a>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-row">
+    <span>WILDVERSE · PREDATOR–PREY SIMULATION</span>
+    <span>TA-13 / LOTKA–VOLTERRA MODEL</span>
+    <span>HUDSON BAY · CANADA</span>
+  </div>
+</footer>
+</div>
+
+<div id="toast">SIMULATION UPDATED</div>
+
+<script>
+// ---------------- THREE.JS FOREST ----------------
+(function(){
+ const canvas=document.getElementById('forest3d');
+ if(!canvas || !window.THREE) return;
+ const scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x142b25);
+ scene.fog=new THREE.Fog(0x142b25,12,35);
+
+ const camera=new THREE.PerspectiveCamera(45,1,.1,100);
+ camera.position.set(0,4.3,12);
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.outputEncoding=THREE.sRGBEncoding;
+
+ scene.add(new THREE.HemisphereLight(0xd9f5ed,0x304a3e,1.5));
+ const sun=new THREE.DirectionalLight(0xe2f8d9,2.2);
+ sun.position.set(-5,9,6);sun.castShadow=true;scene.add(sun);
+ const glow=new THREE.PointLight(0x78dca9,1.6,20);
+ glow.position.set(3,3,1);scene.add(glow);
+
+ const ground=new THREE.Mesh(
+  new THREE.PlaneGeometry(60,60),
+  new THREE.MeshStandardMaterial({color:0x9cb8aa,roughness:1})
+ );
+ ground.rotation.x=-Math.PI/2;ground.position.y=-.1;ground.receiveShadow=true;scene.add(ground);
+
+ // Snow patches
+ for(let i=0;i<75;i++){
+  const patch=new THREE.Mesh(
+   new THREE.CircleGeometry(.2+Math.random()*.8,9),
+   new THREE.MeshBasicMaterial({color:0xe5f0e8,transparent:true,opacity:.13})
+  );
+  patch.rotation.x=-Math.PI/2;
+  patch.position.set((Math.random()-.5)*30,-.085,(Math.random()-.5)*25);
+  patch.scale.y=.5;scene.add(patch);
+ }
+
+ // Trees
+ function tree(x,z,s=1){
+  const group=new THREE.Group();
+  const trunk=new THREE.Mesh(
+   new THREE.CylinderGeometry(.09*s,.16*s,1.3*s,7),
+   new THREE.MeshStandardMaterial({color:0x574b3a})
+  );
+  trunk.position.y=.65*s;group.add(trunk);
+  for(let i=0;i<3;i++){
+   const cone=new THREE.Mesh(
+    new THREE.ConeGeometry((1.05-i*.17)*s,(1.8-i*.25)*s,8),
+    new THREE.MeshStandardMaterial({color:i===0?0x315a46:0x244b3b,roughness:1})
+   );
+   cone.position.y=(1.3+i*.57)*s;group.add(cone);
+   const snow=new THREE.Mesh(
+    new THREE.ConeGeometry((.87-i*.14)*s,(.32)*s,8),
+    new THREE.MeshStandardMaterial({color:0xdcebe4,roughness:1})
+   );
+   snow.position.y=(2.05+i*.56)*s;group.add(snow);
+  }
+  group.position.set(x,0,z);scene.add(group);
+ }
+ for(let i=0;i<48;i++){
+  const x=(Math.random()-.5)*27;
+  const z=-3-Math.random()*18;
+  tree(x,z,.55+Math.random()*.8);
+ }
+
+ // Animal builder
+ function makeAnimal(type){
+  const g=new THREE.Group();
+  const isHare=type==='hare';
+  const fur=new THREE.MeshStandardMaterial({color:isHare?0xe5e9dd:0x9a9b89,roughness:.85});
+  const dark=new THREE.MeshStandardMaterial({color:0x39433c,roughness:1});
+  const eyeMat=new THREE.MeshStandardMaterial({color:0x101713});
+  const white=new THREE.MeshStandardMaterial({color:0xffffff});
+  function ball(x,y,z,sx,sy,sz,mat){
+   const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat);
+   m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;g.add(m);return m;
+  }
+  // body and head
+  ball(0,.72,0,.78,.43,.36,fur);
+  ball(.48,1.02,-.02,.35,.36,.31,fur);
+  ball(.75,.96,.18,.12,.09,.07,dark);
+  ball(.58,1.12,.25,.055,.06,.045,eyeMat);
+  ball(.6,1.14,.29,.018,.02,.015,white);
+  // ears for hare, tuft ears for lynx
+  const earGroup=new THREE.Group();g.add(earGroup);
+  if(isHare){
+   for(let side of [-1,1]){
+    const ear=ball(.35+side*.17,1.62,0,.105,.48,.09,fur);
+    ear.rotation.z=side*.16;
+    const inner=ball(.35+side*.17,1.63,.075,.05,.35,.025,
+      new THREE.MeshStandardMaterial({color:0xb8aaa0}));
+    inner.rotation.z=side*.16;
+   }
+  }else{
+   for(let side of [-1,1]){
+    const ear=ball(.34+side*.2,1.42,-.02,.13,.22,.12,fur);
+    const tuft=ball(.34+side*.2,1.68,-.02,.035,.2,.035,dark);
+    tuft.rotation.z=side*.12;
+   }
+   ball(.86,.8,.03,.22,.18,.2,white);
+  }
+  // legs
+  const legs=[];
+  for(let x of [-.43,.43]){
+   for(let z of [-.22,.22]){
+    const leg=ball(x,.32,z,.13,.31,.13,fur);
+    legs.push(leg);
+   }
+  }
+  const tail=ball(-.75,.85,-.02,isHare?.17:.14,isHare?.16:.13,isHare?.16:.13,white);
+  g.userData={legs,tail,ears:earGroup};
+  return g;
+ }
+ const hare=makeAnimal('hare');hare.position.set(-2.2,0,1.3);hare.scale.setScalar(1.05);scene.add(hare);
+ const lynx=makeAnimal('lynx');lynx.position.set(2.0,0,-.2);lynx.scale.setScalar(1.45);scene.add(lynx);
+
+ // Snow particles
+ const count=950;
+ const positions=new Float32Array(count*3);
+ const speeds=[];
+ for(let i=0;i<count;i++){
+  positions[i*3]=(Math.random()-.5)*25;
+  positions[i*3+1]=Math.random()*13;
+  positions[i*3+2]=(Math.random()-.5)*22;
+  speeds.push(.012+Math.random()*.035);
+ }
+ const snowGeo=new THREE.BufferGeometry();
+ snowGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+ const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({
+  color:0xe6f4ed,size:.055,transparent:true,opacity:.8
+ }));
+ scene.add(snow);
+
+ let mouseX=0,mouseY=0;
+ canvas.addEventListener('pointermove',e=>{
+  const r=canvas.getBoundingClientRect();
+  mouseX=((e.clientX-r.left)/r.width-.5);
+  mouseY=((e.clientY-r.top)/r.height-.5);
+ });
+ function resize(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h)return;
+  camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+ }
+ new ResizeObserver(resize).observe(canvas);resize();
+
+ let t=0;
+ function animate(){
+  requestAnimationFrame(animate);t+=.012;
+  camera.position.x+=(mouseX*1.2-camera.position.x)*.025;
+  camera.position.y+=(4.3-mouseY*.5-camera.position.y)*.025;
+  camera.lookAt(0,1.2,-2);
+  hare.position.y=Math.abs(Math.sin(t*2.2))*.055;
+  lynx.position.y=Math.abs(Math.sin(t*1.6+1))*.035;
+  hare.rotation.y=Math.sin(t*.6)*.12;
+  lynx.rotation.y=Math.sin(t*.45)*.08;
+  hare.userData.legs.forEach((l,i)=>l.rotation.z=Math.sin(t*3+i)*.12);
+  lynx.userData.legs.forEach((l,i)=>l.rotation.z=Math.sin(t*2.4+i)*.1);
+  const p=snow.geometry.attributes.position.array;
+  for(let i=0;i<count;i++){
+   p[i*3+1]-=speeds[i];
+   p[i*3]+=.003;
+   if(p[i*3+1]<0){
+    p[i*3+1]=13;
+    p[i*3]=(Math.random()-.5)*25;
+   }
+  }
+  snow.geometry.attributes.position.needsUpdate=true;
+  renderer.render(scene,camera);
+ }
+ animate();
+})();
+
+// ---------------- CHARTS & DATA ----------------
+const defaults={
+ alpha:0.937847264235763,
+ beta:0.04738760577025129,
+ delta:0.016309872068424595,
+ gamma:0.4390688218053664
+};
+let latestData=null;
+
+const layout3d={
+ paper_bgcolor:'rgba(0,0,0,0)',
+ plot_bgcolor:'rgba(0,0,0,0)',
+ font:{color:'#a9bcb1',family:'Manrope',size:10},
+ margin:{l:0,r:0,t:15,b:0},
+ scene:{
+  bgcolor:'rgba(0,0,0,0)',
+  xaxis:{title:'Year',gridcolor:'#294039',zerolinecolor:'#294039',color:'#9bb2a6'},
+  yaxis:{title:'Hare',gridcolor:'#294039',zerolinecolor:'#294039',color:'#9bb2a6'},
+  zaxis:{title:'Lynx',gridcolor:'#294039',zerolinecolor:'#294039',color:'#9bb2a6'},
+  camera:{eye:{x:1.55,y:1.35,z:1.5}},
+  aspectmode:'auto'
+ },
+ legend:{orientation:'h',y:-.13}
+};
+const config3d={responsive:true,displaylogo:false,scrollZoom:true};
+
+function line3d(name,x,y,z,color,dash='solid'){
+ return {
+  type:'scatter3d',mode:'lines+markers',name,
+  x,y,z,
+  line:{color,width:5,dash},
+  marker:{size:2,color}
+ };
+}
+function scatter3d(name,x,y,z,color,symbol='circle'){
+ return {
+  type:'scatter3d',mode:'markers',name,x,y,z,
+  marker:{size:3,color,symbol,opacity:.85}
+ };
+}
+function renderCharts(d){
+ if(!window.Plotly){showToast('Plotly gagal dimuat. Periksa koneksi internet.');return}
+ const years=d.years;
+ const ha=d.hare_actual,la=d.lynx_actual;
+ const hs=d.hare_simulated,ls=d.lynx_simulated;
+ const year0=years[0];
+
+ Plotly.react('trajectory3d',[
+  scatter3d('Historical Data',years,ha,la,'#b5f36c'),
+  line3d('Simulated Trajectory',years,hs,ls,'#70e5dc')
+ ],layout3d,config3d);
+
+ const singleLayout={
+  ...layout3d,
+  scene:{
+   ...layout3d.scene,
+   yaxis:{title:'Population',gridcolor:'#294039',color:'#9bb2a6'},
+   zaxis:{title:'Time',gridcolor:'#294039',color:'#9bb2a6'}
+  }
+ };
+ Plotly.react('hare3d',[
+  scatter3d('Actual Hare',years,ha,years.map(()=>0),'#b5f36c'),
+  line3d('Simulated Hare',years,hs,years.map(()=>0),'#70e5dc')
+ ],singleLayout,config3d);
+
+ Plotly.react('lynx3d',[
+  scatter3d('Actual Lynx',years,la,years.map(()=>0),'#ffb46e'),
+  line3d('Simulated Lynx',years,ls,years.map(()=>0),'#70e5dc')
+ ],singleLayout,config3d);
+
+ Plotly.react('phase3d',[
+  line3d('Historical Phase Path',ha,la,years,'#b5f36c'),
+  line3d('Simulated Phase Path',hs,ls,years,'#70e5dc')
+ ],{
+  ...layout3d,
+  scene:{
+   ...layout3d.scene,
+   xaxis:{title:'Hare Population',gridcolor:'#294039',color:'#9bb2a6'},
+   yaxis:{title:'Lynx Population',gridcolor:'#294039',color:'#9bb2a6'},
+   zaxis:{title:'Year',gridcolor:'#294039',color:'#9bb2a6'}
+  }
+ },config3d);
+
+ updateMetrics(d.metrics);
+ document.getElementById('statObs').textContent=years.length;
+}
+
+function updateMetrics(m){
+ document.getElementById('hareRMSE').textContent=Number(m.hare_rmse).toFixed(2);
+ document.getElementById('hareR2').textContent=Number(m.hare_r2).toFixed(3);
+ document.getElementById('lynxRMSE').textContent=Number(m.lynx_rmse).toFixed(2);
+ document.getElementById('lynxR2').textContent=Number(m.lynx_r2).toFixed(3);
+}
+
+function getParams(){
+ return {
+  alpha:Number(document.getElementById('alpha').value),
+  beta:Number(document.getElementById('beta').value),
+  delta:Number(document.getElementById('delta').value),
+  gamma:Number(document.getElementById('gamma').value)
+ };
+}
+function updateLabels(){
+ const p=getParams();
+ Object.keys(p).forEach(k=>{
+  document.getElementById(k+'Value').textContent=p[k].toFixed(4);
+ });
+}
+['alpha','beta','delta','gamma'].forEach(id=>{
+ document.getElementById(id).addEventListener('input',updateLabels);
+});
+
+async function loadInitial(){
+ try{
+  const res=await fetch('/api/data');
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  const d=await res.json();
+  if(d.error)throw new Error(d.error);
+  latestData=d;renderCharts(d);
+ }catch(e){
+  console.error(e);
+  showToast('Gagal memuat data: '+e.message);
+ }
+}
+
+async function runSimulation(){
+ const btn=document.getElementById('runBtn');
+ btn.disabled=true;btn.textContent='CALCULATING...';
+ try{
+  const res=await fetch('/api/simulate',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify(getParams())
+  });
+  if(!res.ok)throw new Error('HTTP '+res.status);
+  const d=await res.json();
+  if(d.error)throw new Error(d.error);
+  latestData=d;renderCharts(d);showToast('SIMULATION UPDATED');
+ }catch(e){
+  console.error(e);showToast('Simulation error: '+e.message);
+ }finally{
+  btn.disabled=false;btn.textContent='RUN SIMULATION ↗';
+ }
+}
+function resetParameters(){
+ Object.keys(defaults).forEach(k=>{
+  document.getElementById(k).value=defaults[k];
+ });
+ updateLabels();
+ runSimulation();
+}
+function showToast(message){
+ const t=document.getElementById('toast');
+ t.textContent=message;t.classList.add('show');
+ setTimeout(()=>t.classList.remove('show'),3000);
+}
+updateLabels();
+loadInitial();
+</script>
+</body>
+</html>
